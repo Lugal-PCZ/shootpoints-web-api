@@ -98,9 +98,10 @@ def _validate_uniqueness_of_station(sites_id: int, name: str, northing: float, e
     except IndexError:
         sitename = None
     if sitename:
+        # SQLite’s upper() doesn’t convert letters like ü, so compare the name itself, too.
         if database._read_from_database(
-            "SELECT count(*) FROM stations WHERE sites_id = ? AND upper(name) = ?",
-            (sites_id, name.upper()),
+            "SELECT count(*) FROM stations WHERE sites_id = ? AND (name = ? OR upper(name) = ?)",
+            (sites_id, name, name.upper()),
         )["results"][0]["count(*)"]:
             errors.append(f"The station name “{name}” is already taken at {sitename}.")
         # The following check has been commented out because there are cases where one might want to re-shoot a station.

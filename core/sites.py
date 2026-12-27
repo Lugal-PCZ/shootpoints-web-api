@@ -20,8 +20,10 @@ def save_site(name: str, description: Optional[str] = None) -> dict:
     outcome = {"errors": [], "result": ""}
     name = name.strip()
     description = description.strip() if description else None
+    # SQLite’s upper() doesn’t convert letters like ü, so compare the name itself, too.
     if database._read_from_database(
-        "SELECT count(*) FROM sites WHERE upper(name) = ?", (name.upper(),)
+        "SELECT count(*) FROM sites WHERE name = ? OR upper(name) = ?",
+        (name, name.upper()),
     )["results"][0]["count(*)"]:
         outcome["errors"].append(f"The site name “{name}” is already taken.")
     if not outcome["errors"]:

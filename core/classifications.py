@@ -40,6 +40,8 @@ def save_new_class(name: str, description: Optional[str] = None) -> dict:
     newclass = database._save_to_database(sql, (name, description))
     if "errors" not in newclass:
         outcome["result"] = f"Class “{name}” saved."
+    elif newclass["errors"][0].startswith("UNIQUE constraint failed"):
+        outcome["errors"].append(f"The class name “{name}” already exists.")
     else:
         outcome["errors"] = newclass["errors"]
     return format_outcome(outcome)
@@ -54,8 +56,15 @@ def save_new_subclass(
     description = description.strip() if description else None
     sql = "INSERT INTO subclasses (classes_id, name, description) VALUES(?, ?, ?)"
     newclass = database._save_to_database(sql, (classes_id, name, description))
+    theclass = database._read_from_database(
+        "SELECT name FROM classes WHERE id = ?", (classes_id,)
+    )["results"]
     if "errors" not in newclass:
         outcome["result"] = f"Sublass “{name}” saved."
+    elif theclass and newclass["errors"][0].startswith("UNIQUE constraint failed"):
+        outcome["errors"].append(
+            f"The subclass name “{name}” already exists for the {theclass[0]['name']} class."
+        )
     else:
         outcome["errors"] = newclass["errors"]
     return format_outcome(outcome)
