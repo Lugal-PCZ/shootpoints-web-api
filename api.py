@@ -220,12 +220,8 @@ async def export_all_classes():
 async def export_session_data(sessions_id: int):
     """This function downloads a ZIP file of the requested session and its shots."""
     sql = "SELECT label FROM sessions WHERE id = ?"
-    sessionlabel = (
-        core.database._read_from_database(sql, (sessions_id,))["results"][0]["label"]
-        .replace("/", "_")
-        .replace(":", "_")
-        .replace("\\", "_")
-    )
+    label = core.database._read_from_database(sql, (sessions_id,))["results"][0]["label"]
+    sessionlabel = core.exporters.filename_label(label)
     core.exporters.export_session_data(sessions_id)
     return FileResponse(
         "exports/export.zip",
@@ -238,12 +234,8 @@ async def export_session_data(sessions_id: int):
 async def export_stations(sites_id: int):
     """This function downloads all the stations of the indicated site as a JSON file."""
     sql = "SELECT name FROM sites WHERE id = ?"
-    sitename = (
-        core.database._read_from_database(sql, (sites_id,))["results"][0]["name"]
-        .replace("/", "_")
-        .replace(":", "_")
-        .replace("\\", "_")
-    )
+    name = core.database._read_from_database(sql, (sites_id,))["results"][0]["name"]
+    sitename = core.exporters.filename_label(name)
     core.exporters.export_stations_file(sites_id)
     return FileResponse(
         "exports/stations_export.json",

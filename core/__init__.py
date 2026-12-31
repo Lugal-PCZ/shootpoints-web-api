@@ -75,10 +75,8 @@ def _load_total_station_model() -> dict:
 
         outcome["result"] = "Demo total station loaded."
     else:
-        make = configs["totalstation_make"].replace(" ", "_").lower()
-        make = make.replace("-", "_").lower()
-        model = configs["totalstation_model"].replace(" ", "_").lower()
-        model = model.replace("-", "_").lower()
+        make = re.sub(r"[ -]", "_", configs["totalstation_make"]).lower()
+        model = re.sub(r"[ -]", "_", configs["totalstation_model"]).lower()
         # All Topcon GTS-300 series total stations use the same communications protocols.
         if make == "topcon" and model[:6] == "gts_30":
             model = "gts_300_series"

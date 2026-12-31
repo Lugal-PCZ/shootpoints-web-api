@@ -5,6 +5,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import shapefile
 import shutil
 from pathlib import Path
@@ -46,6 +47,11 @@ gcpfiles = [
         "headers": ["WGS84 UTM |UTMZONE|"],
     },
 ]
+
+
+def filename_label(label: str) -> str:
+    """Replace slashes and colons in site and session labels used in export filenames."""
+    return re.sub(r"[/\\:]", "_", label)
 
 
 def export_classes_file() -> None:
@@ -330,7 +336,7 @@ def export_session_data(sessions_id: int) -> None:
             )
             # Assemble a list of all the GCPs in this session.
             if eachshot["subclass"] == "GCP":
-                label = eachshot["label"].replace(" ", "_").replace(",", "_")
+                label = re.sub(r"[ ,]", "_", eachshot["label"])
                 gcps.append(
                     {
                         "label": label,
@@ -463,14 +469,12 @@ def export_session_data(sessions_id: int) -> None:
             filesinarchive.append(str(Path("gis_shapefiles") / f"{eachfile}.{eachext}"))
     for eachfile in gcpfiles:
         filesinarchive.append(str(Path("photogrammetry_gcps") / f"gcps_for_{eachfile['name']}.{eachfile['type']}"))
-    archivename = (
-        f"ShootPoints Data ({sessiondata['session_label'].replace('/', '_').replace(':', '_').replace(chr(92), '_')})"
-    )
+    archivename = f"ShootPoints Data ({filename_label(sessiondata['session_label'])})"
     with ZipFile(str(Path("exports") / "export.zip"), "w", compression=ZIP_DEFLATED) as f:
         for eachfile in filesinarchive:
             try:
                 f.write(
-                    str(Path("exports") / f"{eachfile.replace('/', '_').replace(chr(92), '_')}"),
+                    Path("exports") / re.sub(r"[/\\]", "_", eachfile),
                     arcname=str(Path(archivename) / eachfile),
                 )
             except FileNotFoundError:
