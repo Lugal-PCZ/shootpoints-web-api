@@ -444,6 +444,7 @@ def export_session_data(sessions_id: int) -> None:
                     str(Path("exports") / "gis_shapefiles_pointclouds.prj"),
                 )
     if gcps:
+        gcps = sorted(gcps, key=lambda each: each["label"])
         for eachfile in gcpfiles:
             _write_gcps_to_file(eachfile, sessiondata, gcps)
 

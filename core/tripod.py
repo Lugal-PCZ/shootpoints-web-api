@@ -89,31 +89,6 @@ def _validate_latlong_coordinates(latitude: float, longitude: float, errors: lis
             errors.append("Longitude given is out of range (±180°).")
 
 
-def _validate_uniqueness_of_station(sites_id: int, name: str, northing: float, easting: float, errors: list) -> None:
-    """This function verifies that the station name is unique at this site, as is its northing and easting."""
-    try:
-        sitename = database._read_from_database("SELECT name FROM sites WHERE id = ?", (sites_id,))["results"][0][
-            "name"
-        ]
-    except IndexError:
-        sitename = None
-    if sitename:
-        if database._read_from_database(
-            "SELECT count(*) FROM stations WHERE sites_id = ? AND upper(name) = ?",
-            (sites_id, name.upper()),
-        )["results"][0]["count(*)"]:
-            errors.append(f"The station name “{name}” is already taken at {sitename}.")
-        # The following check has been commented out because there are cases where one might want to re-shoot a station.
-        # Code left here in case I want to re-introduce this check as a warning instead of an error.
-        # if database._read_from_database(
-        #     "SELECT count(*) FROM stations WHERE sites_id = ? AND (? BETWEEN northing-0.1 AND northing+0.1) AND (? BETWEEN easting-0.1 AND easting+0.1)",
-        #     (sites_id, northing, easting),
-        # )["results"][0]["count(*)"]:
-        #     errors.append("The station coordinates are not unique at this site.")
-    else:
-        errors.append(f"There is no site with id {sites_id}.")
-
-
 def _validate_instrument_height(height: float) -> str:
     """This function checks the sanity of the instrument height above the occupied point."""
     errormsg = ""
@@ -214,8 +189,13 @@ def save_new_station(
     if not outcome["errors"]:
         name = name.strip()
         description = description.strip() if description else None
-        _validate_uniqueness_of_station(sites_id, name, northing, easting, outcome["errors"])
-        if not outcome["errors"]:
+        existingstations = [x["name"].upper() for x in get_stations(sites_id)["stations"]]
+        if name.upper() in existingstations:
+            sitename = database._read_from_database("SELECT name FROM sites WHERE id = ?", (sites_id,))["results"][0][
+                "name"
+            ]
+            outcome["errors"].append(f"The station name “{name}” already exists at “{sitename}”.")
+        else:
             sql = (
                 "INSERT INTO stations "
                 "(sites_id, name, northing, easting, elevation, utmzone, latitude, longitude, description) "

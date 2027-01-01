@@ -20,11 +20,10 @@ def save_site(name: str, description: Optional[str] = None) -> dict:
     outcome = {"errors": [], "result": ""}
     name = name.strip()
     description = description.strip() if description else None
-    if database._read_from_database(
-        "SELECT count(*) FROM sites WHERE upper(name) = ?", (name.upper(),)
-    )["results"][0]["count(*)"]:
-        outcome["errors"].append(f"The site name “{name}” is already taken.")
-    if not outcome["errors"]:
+    existingsites = [x["name"].casefold() for x in get_all_sites()["sites"]]
+    if name.casefold() in existingsites:
+        outcome["errors"].append(f"The site name “{name}” already exists.")
+    else:
         sql = "INSERT INTO sites (name, description) VALUES (?, ?)"
         saved = database._save_to_database(
             sql,
@@ -45,9 +44,7 @@ def delete_site(id: int) -> dict:
     outcome = {"errors": [], "results": ""}
     exists = database._read_from_database("SELECT name FROM sites WHERE id = ?", (id,))
     if "errors" not in exists:
-        if exists[
-            "results"
-        ]:  # This is an empty list if there are no matches for the above query.
+        if exists["results"]:  # This is an empty list if there are no matches for the above query.
             name = exists["results"][0]["name"]
             sql = "DELETE FROM sites WHERE id = ?"
             deleted = database._delete_from_database(sql, (id,))
