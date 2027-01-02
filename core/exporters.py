@@ -5,6 +5,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import shapefile
 import shutil
 from pathlib import Path
@@ -330,7 +331,7 @@ def export_session_data(sessions_id: int) -> None:
             )
             # Assemble a list of all the GCPs in this session.
             if eachshot["subclass"] == "GCP":
-                label = eachshot["label"].replace(" ", "_").replace(",", "_")
+                label = re.sub(r"[ ,]", "_", eachshot["label"])
                 gcps.append(
                     {
                         "label": label,
@@ -464,14 +465,14 @@ def export_session_data(sessions_id: int) -> None:
             filesinarchive.append(str(Path("gis_shapefiles") / f"{eachfile}.{eachext}"))
     for eachfile in gcpfiles:
         filesinarchive.append(str(Path("photogrammetry_gcps") / f"gcps_for_{eachfile['name']}.{eachfile['type']}"))
-    archivename = (
-        f"ShootPoints Data ({sessiondata['session_label'].replace('/', '_').replace(':', '_').replace(chr(92), '_')})"
-    )
+    safe_label = re.sub(r"[/:\\]", "_", sessiondata["session_label"])
+    archivename = f"ShootPoints Data ({safe_label})"
     with ZipFile(str(Path("exports") / "export.zip"), "w", compression=ZIP_DEFLATED) as f:
         for eachfile in filesinarchive:
+            safe_file = re.sub(r"[/\\]", "_", eachfile)
             try:
                 f.write(
-                    str(Path("exports") / f"{eachfile.replace('/', '_').replace(chr(92), '_')}"),
+                    str(Path("exports") / safe_file),
                     arcname=str(Path(archivename) / eachfile),
                 )
             except FileNotFoundError:
